@@ -150,6 +150,7 @@
   "historyEmpty": "Пока нет транзакций",
   "historySearchHint": "Поиск платежей",
   "historyNoResults": "Нет подходящих платежей",
+  "historyLoadMore": "Загрузить ещё",
   "historyOfflineCached": "Нет подключения. Показаны сохранённые транзакции ({date}).",
   "historyPaymentDefault": "Платёж Lightning",
   "historyPending": "в ожидании",

@@ -1,6 +1,6 @@
 import 'lnbits_service.dart';
 
-export 'lnbits_service.dart' show Payment;
+export 'lnbits_service.dart' show Payment, paymentsPageSize;
 
 /// Universal Lightning wallet operations.
 ///
@@ -25,8 +25,12 @@ abstract class WalletBackend {
     required String memo,
   });
 
-  /// Lists recent payments, newest first.
-  Future<List<Payment>> listPayments({int limit = 50});
+  /// Lists payments, newest first: [limit] of them, skipping the newest
+  /// [offset]. A result shorter than [limit] means there are no older ones.
+  Future<List<Payment>> listPayments({
+    int limit = paymentsPageSize,
+    int offset = 0,
+  });
 
   /// Whether the invoice identified by [paymentHash] (lower-case hex) has
   /// been paid. Used by the Receive screen to detect its own invoice

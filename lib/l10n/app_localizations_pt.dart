@@ -469,6 +469,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get historyNoResults => 'Nenhum pagamento correspondente';
 
   @override
+  String get historyLoadMore => 'Carregar mais';
+
+  @override
   String historyOfflineCached(String date) {
     return 'Offline. A mostrar as transações guardadas ($date).';
   }
