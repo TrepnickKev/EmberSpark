@@ -189,8 +189,8 @@ class NfcAmbientTag {
   NfcAmbientTag({
     required this.payload,
     required this.writable,
-    required Future<void> Function(String uri) writeUri,
-  }) : _writeUri = writeUri;
+    required this._writeUri,
+  });
 
   final String? payload;
   final bool writable;

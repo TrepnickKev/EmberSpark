@@ -1,7 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:camera/camera.dart' show FlashMode;
-import 'package:flutter_zxing/flutter_zxing.dart';
+import 'package:flutter_zxing/scanner.dart';
 import 'package:image_picker/image_picker.dart';
 import '../l10n/app_localizations.dart';
 import '../services/nfc_coordinator.dart';
@@ -20,9 +19,14 @@ class QrScanScreen extends StatefulWidget {
 }
 
 class _QrScanScreenState extends State<QrScanScreen> {
-  CameraController? _camera;
-  bool _torchOn = false;
-  CameraLensDirection _lens = CameraLensDirection.back;
+  // Owns the camera: QR codes only, read inside a centred window.
+  final ScannerController _scanner = ScannerController(
+    formats: {BarcodeFormat.qrCode},
+    // The full options rather than the camera preset, which skips inverted
+    // (light on dark) codes: dark-mode wallets show their invoices that way.
+    options: const ReaderOptions(),
+    scanWindow: const ScanWindow.centered(width: 0.8),
+  );
   bool _handled = false;
 
   // A tapped Bolt Card can only be charged, not paid to: inform, then charge.
@@ -38,40 +42,31 @@ class _QrScanScreenState extends State<QrScanScreen> {
   @override
   void dispose() {
     NfcCoordinator.instance.removeHandler(_nfcHandler);
+    _scanner.dispose();
     super.dispose();
   }
 
-  void _onDetect(Code result) {
-    if (_handled || !mounted) return;
-    final code = result.text;
-    if (code == null || code.isEmpty) return;
+  void _onDetect(BarcodeCapture capture) {
+    if (_handled || !mounted || capture.barcodes.isEmpty) return;
+    final code = capture.barcode.text;
+    if (code.isEmpty) return;
     _finish(code);
   }
 
-  // The reader owns its CameraController and replaces it on a lens switch, so
-  // keep the latest one for the torch button.
-  void _onControllerCreated(CameraController? controller, Exception? _) {
-    _camera = controller;
-    _torchOn = false;
-  }
-
   Future<void> _toggleTorch() async {
-    final camera = _camera;
-    if (camera == null || !camera.value.isInitialized) return;
     try {
-      await camera.setFlashMode(_torchOn ? FlashMode.off : FlashMode.torch);
-      _torchOn = !_torchOn;
+      await _scanner.toggleTorch();
     } catch (_) {
       // No flash on this camera (e.g. the front one).
     }
   }
 
-  void _switchCamera() {
-    setState(() {
-      _lens = _lens == CameraLensDirection.back
-          ? CameraLensDirection.front
-          : CameraLensDirection.back;
-    });
+  Future<void> _switchCamera() async {
+    try {
+      await _scanner.switchCamera();
+    } catch (_) {
+      // Only one camera on this device.
+    }
   }
 
   /// Pops the scanner exactly once with [result]. Guards against the camera
@@ -125,6 +120,45 @@ class _QrScanScreenState extends State<QrScanScreen> {
     _finish(code);
   }
 
+  /// Shown instead of the preview when the camera can't be used. Paste, NFC
+  /// and Image in the bottom bar keep working.
+  Widget _cameraError(AppLocalizations l10n, ScannerException error) {
+    final permission = error is CameraPermissionException;
+    return Center(
+      child: Padding(
+        // Clear of the bottom bar.
+        padding: const EdgeInsets.fromLTRB(32, 32, 32, 120),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.no_photography_outlined, size: 48),
+            const SizedBox(height: 16),
+            Text(
+              permission
+                  ? l10n.scanCameraPermissionTitle
+                  : l10n.scanCameraUnavailableTitle,
+              style: Theme.of(context).textTheme.titleMedium,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              permission
+                  ? l10n.scanCameraPermissionMessage
+                  : l10n.scanCameraUnavailableMessage,
+              style: const TextStyle(color: Colors.grey),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 16),
+            TextButton(
+              onPressed: () => _scanner.start(),
+              child: Text(l10n.appTryAgain),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -151,20 +185,15 @@ class _QrScanScreenState extends State<QrScanScreen> {
       body: Stack(
         children: [
           Positioned.fill(
-            child: ReaderWidget(
-              onScan: _onDetect,
-              onControllerCreated: _onControllerCreated,
-              codeFormat: Format.qrCode,
-              lensDirection: _lens,
-              tryHarder: true,
-              tryInverted: true,
-              // The app bar and bottom bar hold the controls.
-              showFlashlight: false,
-              showToggleCamera: false,
-              showGallery: false,
-              cropPercent: 0.8,
-              // Retry quickly while nothing is found; the first hit pops.
-              scanDelay: const Duration(milliseconds: 100),
+            // The app bar and bottom bar hold the controls; the first hit pops.
+            child: BarcodeScanner(
+              controller: _scanner,
+              onDetect: _onDetect,
+              // Own views, so their texts come from the app's translations:
+              // the scanner's built-in ones don't cover all its languages.
+              placeholderBuilder: (_) =>
+                  const Center(child: CircularProgressIndicator()),
+              errorBuilder: (_, error) => _cameraError(l10n, error),
             ),
           ),
           Positioned(

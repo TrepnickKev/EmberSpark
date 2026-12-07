@@ -88,8 +88,8 @@ class BoltcardsService {
   BoltcardsService({
     required this.baseUrl,
     required this.apiKey,
-    required http.Client client,
-  }) : _client = client;
+    required this._client,
+  });
 
   static Future<BoltcardsService> fromStorage() async {
     final w = await getCurrentWallet();

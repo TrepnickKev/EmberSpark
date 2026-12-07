@@ -1,5 +1,5 @@
 import 'package:animal_avatar/animal_avatar.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:random_avatar/random_avatar.dart';
 
 import '../services/avatar_prefs.dart';
@@ -20,7 +20,7 @@ class WalletAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     return ValueListenableBuilder<bool>(
       valueListenable: useLegacyAvatars,
-      builder: (_, legacy, __) => legacy
+      builder: (_, legacy, _) => legacy
           ? SizedBox(
               width: size,
               height: size,

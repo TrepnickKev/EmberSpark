@@ -29,6 +29,10 @@
   "nfcReadFailed": "无法读取标签",
   "nfcUnavailable": "此设备不支持 NFC",
   "imageNoQr": "图片中未找到二维码",
+  "scanCameraPermissionTitle": "相机权限已关闭",
+  "scanCameraPermissionMessage": "请在系统设置中允许 EmberSpark 使用相机以扫描二维码。",
+  "scanCameraUnavailableTitle": "相机不可用",
+  "scanCameraUnavailableMessage": "无法启动相机。",
   "clipboardEmpty": "剪贴板为空",
 
   "homeScan": "扫描二维码",

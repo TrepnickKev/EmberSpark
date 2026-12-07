@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../l10n/app_localizations.dart';
 import '../services/wallet_account_service.dart';
 import '../widgets/read_only_badge.dart';
@@ -156,8 +156,8 @@ class _WalletsScreenState extends State<WalletsScreen> {
   }
 
   Future<void> _onReorder(int oldIndex, int newIndex) async {
+    // onReorderItem already gives the index after the dragged row is removed.
     setState(() {
-      if (newIndex > oldIndex) newIndex -= 1;
       final list = List<WalletAccount>.of(wallets);
       final item = list.removeAt(oldIndex);
       list.insert(newIndex, item);
@@ -172,7 +172,7 @@ class _WalletsScreenState extends State<WalletsScreen> {
       // (switch) and the edit/remove menu keep working.
       buildDefaultDragHandles: false,
       itemCount: wallets.length,
-      onReorder: _onReorder,
+      onReorderItem: _onReorder,
       itemBuilder: (_, i) {
         final w = wallets[i];
         final active = w.id == currentId;

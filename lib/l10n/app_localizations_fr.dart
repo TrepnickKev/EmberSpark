@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -88,6 +89,20 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get imageNoQr => 'Aucun code QR trouvé dans l\'image';
+
+  @override
+  String get scanCameraPermissionTitle => 'L\'accès à la caméra est désactivé';
+
+  @override
+  String get scanCameraPermissionMessage =>
+      'Autorise l\'accès à la caméra pour EmberSpark dans les réglages du système pour scanner des codes QR.';
+
+  @override
+  String get scanCameraUnavailableTitle => 'Caméra indisponible';
+
+  @override
+  String get scanCameraUnavailableMessage =>
+      'Impossible de démarrer la caméra.';
 
   @override
   String get clipboardEmpty => 'Le presse-papiers est vide';

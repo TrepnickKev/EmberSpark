@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -88,6 +89,18 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get imageNoQr => '图片中未找到二维码';
+
+  @override
+  String get scanCameraPermissionTitle => '相机权限已关闭';
+
+  @override
+  String get scanCameraPermissionMessage => '请在系统设置中允许 EmberSpark 使用相机以扫描二维码。';
+
+  @override
+  String get scanCameraUnavailableTitle => '相机不可用';
+
+  @override
+  String get scanCameraUnavailableMessage => '无法启动相机。';
 
   @override
   String get clipboardEmpty => '剪贴板为空';

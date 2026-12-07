@@ -29,6 +29,10 @@
   "nfcReadFailed": "Etiket okunamadı",
   "nfcUnavailable": "Bu cihazda NFC kullanılamıyor",
   "imageNoQr": "Görselde QR kodu bulunamadı",
+  "scanCameraPermissionTitle": "Kamera erişimi kapalı",
+  "scanCameraPermissionMessage": "QR kodlarını taramak için sistem ayarlarından EmberSpark'a kamera erişimi ver.",
+  "scanCameraUnavailableTitle": "Kamera kullanılamıyor",
+  "scanCameraUnavailableMessage": "Kamera başlatılamadı.",
   "clipboardEmpty": "Pano boş",
 
   "homeScan": "QR tara",
