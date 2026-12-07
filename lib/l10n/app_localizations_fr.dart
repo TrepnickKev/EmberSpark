@@ -835,7 +835,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get aboutSupportBody =>
-      'EmberSpark est développé et maintenu sur le temps libre. S\'il te facilite la gestion de tes sats, envisage d\'envoyer quelques BTC on-chain à l\'adresse ci-dessous. Chaque contribution garde le projet en vie. Merci ! Signaler des bugs ou proposer des fonctionnalités sur GitHub est tout aussi bienvenu.';
+      'EmberSpark est développé et maintenu sur le temps libre. S\'il te facilite la gestion de tes sats, envisage d\'envoyer quelques sats via Lightning ou on-chain. Chaque contribution garde le projet en vie. Merci ! Signaler des bugs ou proposer des fonctionnalités sur GitHub est tout aussi bienvenu.';
 
   @override
   String get aboutDonateMethods => 'Faire un don via Lightning / On-Chain';

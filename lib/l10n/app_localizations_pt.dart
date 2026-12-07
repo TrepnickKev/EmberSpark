@@ -835,7 +835,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get aboutSupportBody =>
-      'O EmberSpark é criado e mantido no tempo livre. Se ele facilita a gestão dos seus sats, considere enviar alguns BTC on-chain para o endereço abaixo. Cada contribuição mantém o projeto vivo. Obrigado! Relatar bugs ou pedir recursos no GitHub é igualmente bem-vindo.';
+      'O EmberSpark é criado e mantido no tempo livre. Se ele facilita a gestão dos seus sats, considere enviar alguns sats via Lightning ou on-chain. Cada contribuição mantém o projeto vivo. Obrigado! Relatar bugs ou pedir recursos no GitHub é igualmente bem-vindo.';
 
   @override
   String get aboutDonateMethods => 'Doar via Lightning / On-Chain';
