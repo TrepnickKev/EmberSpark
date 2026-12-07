@@ -51,14 +51,14 @@ Future<http.Client> getHttpClient({String? server}) async {
   }
   final relaxed = HttpClient(context: ctx)
     ..userAgent = _userAgent
-    ..badCertificateCallback = (_, host, __) => hosts.contains(host);
+    ..badCertificateCallback = (_, host, _) => hosts.contains(host);
   return _HostScopedClient(hosts, IOClient(relaxed), verified);
 }
 
 /// Lower-cased hosts of [urls] and [server] that "Allow unverified HTTPS"
 /// applies to. Unparsable or host-less entries are skipped.
 Set<String> trustedTlsHosts(Iterable<String> urls, {String? server}) => {
-      for (final u in [...urls, if (server != null) server])
+      for (final u in [...urls, ?server])
         if (Uri.tryParse(u.trim())?.host case final h? when h.isNotEmpty)
           h.toLowerCase(),
     };

@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../main.dart' show routeObserver;
 import '../l10n/app_localizations.dart';
 import '../services/flight_mode_service.dart';
@@ -776,7 +776,7 @@ class _HomeScreenState extends State<HomeScreen>
               // New avatars are 25% larger on Home; legacy keeps the old size.
               child: ValueListenableBuilder<bool>(
                 valueListenable: useLegacyAvatars,
-                builder: (_, legacy, __) => _buildAvatarSwitcher(
+                builder: (_, legacy, _) => _buildAvatarSwitcher(
                   legacy ? kLegacyHomeAvatarSize : kHomeAvatarSize,
                 ),
               ),

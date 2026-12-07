@@ -31,9 +31,9 @@ class LNbitsService implements WalletBackend {
   LNbitsService({
     required this.baseUrl,
     required this.adminKey,
-    required http.Client client,
+    required this._client,
     this.readOnly = false,
-  }) : _client = client;
+  });
 
   static Future<LNbitsService> fromStorage() async {
     final w = await getCurrentWallet();

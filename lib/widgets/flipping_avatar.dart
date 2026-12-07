@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'wallet_avatar.dart';
 
@@ -72,7 +72,7 @@ class _FlippingAvatarState extends State<FlippingAvatar>
   Widget build(BuildContext context) {
     return AnimatedBuilder(
       animation: _controller,
-      builder: (_, __) {
+      builder: (_, _) {
         final angle = _controller.value * math.pi;
         final showCheck = _controller.value > 0.5;
         return Transform(

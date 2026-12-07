@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Bitcoin's canonical orange (the bitcoin.org logo colour). Used as a
 /// brand accent on action buttons and section headers without recolouring

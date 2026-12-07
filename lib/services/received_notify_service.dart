@@ -164,7 +164,7 @@ Future<bool> requestNotifyPermission() async {
 
 @pragma('vm:entry-point')
 void receivedNotifyDispatcher() {
-  Workmanager().executeTask((_, __) async {
+  Workmanager().executeTask((_, _) async {
     try {
       await runReceivedNotifyPoll();
     } catch (e, st) {

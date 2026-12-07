@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -88,6 +89,19 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get imageNoQr => 'Görselde QR kodu bulunamadı';
+
+  @override
+  String get scanCameraPermissionTitle => 'Kamera erişimi kapalı';
+
+  @override
+  String get scanCameraPermissionMessage =>
+      'QR kodlarını taramak için sistem ayarlarından EmberSpark\'a kamera erişimi ver.';
+
+  @override
+  String get scanCameraUnavailableTitle => 'Kamera kullanılamıyor';
+
+  @override
+  String get scanCameraUnavailableMessage => 'Kamera başlatılamadı.';
 
   @override
   String get clipboardEmpty => 'Pano boş';

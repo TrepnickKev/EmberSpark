@@ -29,6 +29,10 @@
   "nfcReadFailed": "Не удалось прочитать метку",
   "nfcUnavailable": "NFC недоступен на этом устройстве",
   "imageNoQr": "QR-код на изображении не найден",
+  "scanCameraPermissionTitle": "Доступ к камере отключён",
+  "scanCameraPermissionMessage": "Разреши EmberSpark доступ к камере в настройках системы, чтобы сканировать QR-коды.",
+  "scanCameraUnavailableTitle": "Камера недоступна",
+  "scanCameraUnavailableMessage": "Не удалось запустить камеру.",
   "clipboardEmpty": "Буфер обмена пуст",
 
   "homeScan": "Сканировать QR",

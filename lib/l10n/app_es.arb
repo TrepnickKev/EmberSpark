@@ -29,6 +29,10 @@
   "nfcReadFailed": "No se pudo leer la etiqueta",
   "nfcUnavailable": "NFC no disponible en este dispositivo",
   "imageNoQr": "No se encontró ningún código QR en la imagen",
+  "scanCameraPermissionTitle": "El acceso a la cámara está desactivado",
+  "scanCameraPermissionMessage": "Permite el acceso a la cámara para EmberSpark en los ajustes del sistema para escanear códigos QR.",
+  "scanCameraUnavailableTitle": "Cámara no disponible",
+  "scanCameraUnavailableMessage": "No se pudo iniciar la cámara.",
   "clipboardEmpty": "El portapapeles está vacío",
 
   "homeScan": "Escanear QR",

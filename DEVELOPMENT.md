@@ -6,9 +6,9 @@ QR scanner and NFC).
 
 ## Requirements
 
-- Flutter SDK 3.27 or newer. Releases build with Flutter 3.41.9 (Dart 3.11),
+- Flutter SDK 3.50 or newer. Releases build with Flutter 3.50.2 (Dart 3.14),
   pinned as the git submodule `.flutter`.
-- For Android builds: Android SDK (platform `android-36`, build-tools,
+- For Android builds: Android SDK (platform `android-37`, build-tools,
   platform-tools) and JDK 17 or newer (releases use JDK 21)
 - An LNbits server with a real Lightning funding source (LND, CLN, Phoenixd,
   NWC, ...) to test against. VoidWallet won't work, it can't move sats.

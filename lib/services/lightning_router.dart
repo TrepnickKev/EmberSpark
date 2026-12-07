@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../l10n/app_localizations.dart';
 import '../screens/bolt12_action_screen.dart';
 import '../screens/lnurl_action_screen.dart';

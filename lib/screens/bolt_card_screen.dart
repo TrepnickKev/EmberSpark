@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_localizations.dart';
 import '../services/boltcard_verified_store.dart';
@@ -654,7 +654,7 @@ class _BoltCardScreenState extends State<BoltCardScreen> {
       onRefresh: _load,
       child: ListView.separated(
         itemCount: _cards.length,
-        separatorBuilder: (_, __) => const Divider(height: 1),
+        separatorBuilder: (_, _) => const Divider(height: 1),
         itemBuilder: (_, i) => _cardTile(l10n, _cards[i]),
       ),
     );

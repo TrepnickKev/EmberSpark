@@ -1,5 +1,5 @@
 import 'package:ember_spark/widgets/avatar_status_ring.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Records the State instances it was given, so the test can tell whether the

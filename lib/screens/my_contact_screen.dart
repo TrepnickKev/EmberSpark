@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
@@ -855,7 +855,7 @@ class _EditDialogState extends State<_EditDialog> {
             top: -44,
             child: ValueListenableBuilder<TextEditingValue>(
               valueListenable: ctrl,
-              builder: (_, value, __) => contactAvatar(value.text, size: 88),
+              builder: (_, value, _) => contactAvatar(value.text, size: 88),
             ),
           ),
         ],

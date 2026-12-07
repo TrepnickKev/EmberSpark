@@ -21,9 +21,10 @@ val hasReleaseSigning = keystorePropertiesFile.exists().also { exists ->
 
 android {
     namespace = "com.emberspark.wallet"
-    // Pinned to 36 so the build stays valid regardless of Flutter's default
+    // Pinned so the build stays valid regardless of Flutter's default
     // (targetSdk must be <= compileSdk).
-    compileSdk = 36
+    // flutter_local_notifications 23 needs 37; targetSdk stays at 36.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -31,10 +32,6 @@ android {
         isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-    }
-
-    kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_17.toString()
     }
 
     defaultConfig {
@@ -98,6 +95,12 @@ android.applicationVariants.configureEach {
         if (abiVersionCode != null) {
             (output as ApkVariantOutputImpl).versionCodeOverride = variant.versionCode * 10 + abiVersionCode
         }
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
     }
 }
 
