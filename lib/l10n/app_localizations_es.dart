@@ -468,6 +468,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get historyNoResults => 'No hay pagos coincidentes';
 
   @override
+  String get historyLoadMore => 'Cargar más';
+
+  @override
   String historyOfflineCached(String date) {
     return 'Sin conexión. Se muestran las transacciones guardadas ($date).';
   }

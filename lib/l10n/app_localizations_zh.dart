@@ -452,6 +452,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get historyNoResults => '没有匹配的支付';
 
   @override
+  String get historyLoadMore => '加载更多';
+
+  @override
   String historyOfflineCached(String date) {
     return '离线。显示已保存的交易（$date）。';
   }

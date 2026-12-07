@@ -502,10 +502,13 @@ class LNbitsService implements WalletBackend {
   }
 
   @override
-  Future<List<Payment>> listPayments({int limit = 50}) async {
+  Future<List<Payment>> listPayments({
+    int limit = paymentsPageSize,
+    int offset = 0,
+  }) async {
     final res = await _client
         .get(
-          _uri('/api/v1/payments?limit=$limit'),
+          _uri('/api/v1/payments?limit=$limit&offset=$offset'),
           headers: _headers(adminKey),
         )
         .timeout(_readTimeout);
@@ -526,6 +529,10 @@ class LNbitsService implements WalletBackend {
         .toList();
   }
 }
+
+/// How many payments the History screen fetches per request: the first load
+/// and each "Load more".
+const paymentsPageSize = 100;
 
 class Payment {
   /// Sats; negative for outgoing, positive for incoming.

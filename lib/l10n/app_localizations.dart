@@ -950,6 +950,12 @@ abstract class AppLocalizations {
   /// **'No matching payments'**
   String get historyNoResults;
 
+  /// No description provided for @historyLoadMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Load more'**
+  String get historyLoadMore;
+
   /// No description provided for @historyOfflineCached.
   ///
   /// In en, this message translates to:

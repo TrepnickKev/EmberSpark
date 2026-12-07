@@ -32,6 +32,17 @@ class _HistoryScreenState extends State<HistoryScreen> {
   // Null once a live load succeeded.
   DateTime? _cachedAt;
 
+  // Paging: whether the server holds older payments than the ones shown.
+  // Every request asks for one row more than it shows to find that out.
+  bool _hasMore = false;
+  bool _loadingMore = false;
+  // Rows a "Load more" re-requests from the end of the shown list, so rows
+  // deleted on the server meanwhile (expired invoices) don't open a gap.
+  static const _pageOverlap = 20;
+  // Bumped by every refresh, so a "Load more" still in flight can tell that
+  // the list it was paging has been replaced and drop its page.
+  int _generation = 0;
+
   bool _searching = false;
   final TextEditingController _searchCtrl = TextEditingController();
   String _query = '';
@@ -57,6 +68,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       });
 
   Future<void> _load() async {
+    _generation++;
     setState(() {
       loading = true;
       error = null;
@@ -84,13 +96,27 @@ class _HistoryScreenState extends State<HistoryScreen> {
     }
     try {
       final WalletBackend svc = await loadWalletBackend();
-      final list = await svc.listPayments();
+      // A refresh keeps the older pages that were loaded: it asks again for
+      // as many rows as the live list holds, at least one page.
+      final live = _cachedAt == null ? (payments?.length ?? 0) : 0;
+      final want = live > paymentsPageSize ? live : paymentsPageSize;
+      final got = await svc.listPayments(limit: want + 1);
       if (!mounted) return;
+      final list = got.length > want ? got.sublist(0, want) : got;
       setState(() {
         payments = list;
         _cachedAt = null;
+        _hasMore = got.length > want;
       });
-      if (wallet != null) await saveCachedPayments(wallet.id, list);
+      // The offline copy stays one page, however far back the list reaches.
+      if (wallet != null) {
+        await saveCachedPayments(
+          wallet.id,
+          list.length > paymentsPageSize
+              ? list.sublist(0, paymentsPageSize)
+              : list,
+        );
+      }
       // Warm historical prices so rows show the value at each transaction's
       // date; the list already rendered (current-rate fallback).
       await _warmHistRates(cur, list);
@@ -102,6 +128,68 @@ class _HistoryScreenState extends State<HistoryScreen> {
       if (mounted) setState(() => loading = false);
     }
   }
+
+  /// Fetches the next page of older payments and appends it to the list.
+  /// With a search active it keeps fetching until a page holds a match or the
+  /// history ends, so one tap always changes what is on screen.
+  Future<void> _loadMore() async {
+    if (_loadingMore || loading || !_hasMore) return;
+    setState(() => _loadingMore = true);
+    final generation = _generation;
+    try {
+      final WalletBackend svc = await loadWalletBackend();
+      while (true) {
+        final current = payments ?? const <Payment>[];
+        final overlap =
+            current.length < _pageOverlap ? current.length : _pageOverlap;
+        final want = paymentsPageSize + overlap;
+        final got = await svc.listPayments(
+          limit: want + 1,
+          offset: current.length - overlap,
+        );
+        // A refresh started meanwhile: this page belongs to the replaced list.
+        if (!mounted || generation != _generation) return;
+        final page = got.length > want ? got.sublist(0, want) : got;
+        // Besides the overlap, a payment arriving between two requests shifts
+        // the offsets, so a page repeats rows that are already shown.
+        final shown = {for (final p in current) _paymentKey(p)};
+        final fresh = [
+          for (final p in page)
+            if (shown.add(_paymentKey(p))) p,
+        ];
+        setState(() {
+          payments = [...current, ...fresh];
+          // Nothing new although the server says there is more: stop rather
+          // than offer a button that can't make progress.
+          _hasMore = got.length > want && fresh.isNotEmpty;
+        });
+        // Not awaited: the rows are already shown, and a slow price lookup
+        // must not hold the button back or be reported as a failed load.
+        unawaited(_warmHistRates(fiatCurrency, fresh));
+        final query = _query;
+        if (!_hasMore ||
+            query.trim().isEmpty ||
+            fresh.any((p) => paymentMatchesQuery(p, query))) {
+          break;
+        }
+      }
+    } catch (e) {
+      if (!mounted || generation != _generation) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(friendlyError(AppLocalizations.of(context)!, e)),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _loadingMore = false);
+    }
+  }
+
+  // The parsed time is left out when there is a hash: it falls back to "now"
+  // for an unreadable server time and would then differ on every fetch.
+  static String _paymentKey(Payment p) => p.paymentHash.isNotEmpty
+      ? '${p.paymentHash}|${p.incoming}'
+      : '|${p.amountSats}|${p.time.millisecondsSinceEpoch}|${p.memo}';
 
   Future<void> _warmHistRates(String cur, List<Payment> list) async {
     final hist = await getBtcRatesAt(cur, list.map((p) => p.time));
@@ -188,6 +276,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final list = _query.trim().isEmpty
         ? all
         : all.where((p) => paymentMatchesQuery(p, _query)).toList();
+    // Older payments can only be fetched for a live list, not the offline copy.
+    final cachedAt = _cachedAt;
+    final more = _hasMore && cachedAt == null;
     if (list.isEmpty) {
       return ListView(
         children: [
@@ -198,20 +289,23 @@ class _HistoryScreenState extends State<HistoryScreen> {
               style: const TextStyle(color: Colors.grey),
             ),
           ),
+          // The search only covers what is loaded; let it reach further back.
+          if (more) _loadMoreFooter(l10n),
         ],
       );
     }
     // Offline with a cached list: a calm note on top instead of an error.
-    final cachedAt = _cachedAt;
     final offline = cachedAt != null && error != null;
     final head = offline ? 1 : 0;
+    final tail = more ? 1 : 0;
     return ListView.separated(
-      itemCount: list.length + head,
+      itemCount: list.length + head + tail,
       separatorBuilder: (_, i) => offline && i == 0
           ? const SizedBox.shrink()
           : const Divider(height: 1),
       itemBuilder: (_, i) {
         if (offline && i == 0) return _offlineBanner(l10n, cachedAt);
+        if (i - head >= list.length) return _loadMoreFooter(l10n);
         final p = list[i - head];
         return _PaymentTile(
           payment: p,
@@ -220,6 +314,24 @@ class _HistoryScreenState extends State<HistoryScreen> {
           histRate: _histRates[btcHistKey(fiatCurrency, p.time)],
         );
       },
+    );
+  }
+
+  Widget _loadMoreFooter(AppLocalizations l10n) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Center(
+        child: _loadingMore
+            ? const SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : TextButton(
+                onPressed: loading ? null : _loadMore,
+                child: Text(l10n.historyLoadMore),
+              ),
+      ),
     );
   }
 

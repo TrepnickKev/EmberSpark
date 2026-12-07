@@ -466,6 +466,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get historyNoResults => 'Нет подходящих платежей';
 
   @override
+  String get historyLoadMore => 'Загрузить ещё';
+
+  @override
   String historyOfflineCached(String date) {
     return 'Нет подключения. Показаны сохранённые транзакции ($date).';
   }
