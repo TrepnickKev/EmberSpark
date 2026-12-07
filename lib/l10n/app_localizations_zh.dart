@@ -811,7 +811,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get aboutSupportBody =>
-      'EmberSpark 是在业余时间开发和维护的。如果它让你更轻松地管理 sats，欢迎向下方地址发送一些 on-chain BTC。每一点都让项目得以延续。谢谢！在 GitHub 上报告 bug 或提出功能请求同样受欢迎。';
+      'EmberSpark 是在业余时间开发和维护的。如果它让你更轻松地管理 sats，欢迎通过 Lightning 或 on-chain 发送一些 sats。每一点都让项目得以延续。谢谢！在 GitHub 上报告 bug 或提出功能请求同样受欢迎。';
 
   @override
   String get aboutDonateMethods => '通过 Lightning / On-Chain 捐赠';
