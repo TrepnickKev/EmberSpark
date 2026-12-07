@@ -1,0 +1,3 @@
+* Der Verlauf lädt jetzt 100 Zahlungen, ältere über „Mehr laden“
+* Neue QR-Scanner-Engine
+* Aktualisiert auf Flutter 3.50 und aktuelle Bibliotheken
