@@ -8,6 +8,7 @@ import '../l10n/app_localizations.dart';
 import '../services/avatar_seed.dart';
 import '../services/contact_service.dart';
 import '../services/lightning_router.dart';
+import '../services/lnurl.dart';
 import '../widgets/stacked_action_button.dart' show bitcoinOrange;
 import '../widgets/wallet_avatar.dart';
 import 'qr_scan_screen.dart';
@@ -343,7 +344,8 @@ class _ContactFormDialogState extends State<_ContactFormDialog> {
   void _save() {
     final l10n = AppLocalizations.of(context)!;
     final name = nameCtrl.text.trim();
-    final dest = destCtrl.text.trim();
+    // A unified bitcoin: QR is saved as the Lightning payload it carries.
+    final dest = lightningParamOrSelf(destCtrl.text);
     if (name.isEmpty || dest.isEmpty) {
       setState(() => error = l10n.contactsRequired);
       return;

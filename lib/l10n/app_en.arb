@@ -398,5 +398,12 @@
   "walletsActiveLabelTooltip": "Tap to switch wallet",
 
   "loginWalletNameLabel": "Wallet name (optional)",
-  "loginWalletNameHint": "Defaults to the server hostname"
+  "loginWalletNameHint": "Defaults to the server hostname",
+  "errorUnrecognizedCode": "Unrecognized Lightning code",
+  "errorOnchainNotSupported": "This is an on-chain Bitcoin address. EmberSpark can only pay over Lightning.",
+  "sendInvoiceExpired": "This invoice appears to have expired. The payment will probably fail.",
+  "sendAmountlessNotSupported": "This invoice has no amount. LNbits can't pay invoices without an amount. Ask the recipient for one with an amount.",
+  "successActionTitle": "Message from the recipient",
+  "successActionOpenLink": "Open link",
+  "successActionSecretUnavailable": "The recipient's secret message could not be decrypted."
 }

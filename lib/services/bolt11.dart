@@ -22,13 +22,27 @@ class Bolt11Decoded {
   /// Seconds from creation until expiry. Defaults to 3600 if no `x` tag.
   final int expirySeconds;
 
+  /// Creation time, in seconds since the Unix epoch.
+  final int timestamp;
+
   const Bolt11Decoded({
     required this.amountSats,
     required this.amountMsat,
     required this.description,
     required this.paymentHash,
     required this.expirySeconds,
+    required this.timestamp,
   });
+
+  /// The moment the invoice stops being payable.
+  DateTime get expiresAt => DateTime.fromMillisecondsSinceEpoch(
+        (timestamp + expirySeconds) * 1000,
+        isUtc: true,
+      );
+
+  /// Whether the invoice has expired at [now] (defaults to the current time).
+  bool isExpired([DateTime? now]) =>
+      !(now ?? DateTime.now()).isBefore(expiresAt);
 }
 
 /// Best-effort decode. Returns null on any error so the caller can hide the
@@ -60,6 +74,11 @@ Bolt11Decoded? decodeBolt11(String invoice) {
     // Layout: 7 groups timestamp | tagged fields... | 104 groups signature
     if (data.length < 7 + 104) return null;
     final taggedEnd = data.length - 104;
+
+    var timestamp = 0;
+    for (final g in data.sublist(0, 7)) {
+      timestamp = (timestamp << 5) | g;
+    }
 
     var i = 7;
     var description = '';
@@ -104,6 +123,7 @@ Bolt11Decoded? decodeBolt11(String invoice) {
       description: description,
       paymentHash: paymentHash,
       expirySeconds: expiry,
+      timestamp: timestamp,
     );
   } catch (_) {
     return null;

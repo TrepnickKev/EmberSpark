@@ -325,7 +325,7 @@ class _LnurlActionScreenState extends State<LnurlActionScreen> {
     });
     try {
       final comment = commentCtrl.text.trim();
-      final bolt11 = await requestPayInvoice(
+      final (invoice: bolt11, :successAction) = await requestPayInvoice(
         i,
         msat,
         comment: comment.isEmpty ? null : comment,
@@ -337,6 +337,7 @@ class _LnurlActionScreenState extends State<LnurlActionScreen> {
           builder: (_) => SendScreen(
             initialInvoice: bolt11,
             fromContact: widget.fromContact,
+            successAction: successAction,
           ),
         ),
       );

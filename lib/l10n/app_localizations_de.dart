@@ -1154,4 +1154,29 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get loginWalletNameHint => 'Standardmäßig der Server-Hostname';
+
+  @override
+  String get errorUnrecognizedCode => 'Unbekannter Lightning-Code';
+
+  @override
+  String get errorOnchainNotSupported =>
+      'Das ist eine On-Chain-Bitcoin-Adresse. EmberSpark kann nur über Lightning bezahlen.';
+
+  @override
+  String get sendInvoiceExpired =>
+      'Diese Rechnung ist anscheinend abgelaufen. Die Zahlung wird wahrscheinlich fehlschlagen.';
+
+  @override
+  String get sendAmountlessNotSupported =>
+      'Diese Rechnung enthält keinen Betrag. LNbits kann Rechnungen ohne Betrag nicht bezahlen. Bitte den Empfänger um eine Rechnung mit Betrag.';
+
+  @override
+  String get successActionTitle => 'Nachricht vom Empfänger';
+
+  @override
+  String get successActionOpenLink => 'Link öffnen';
+
+  @override
+  String get successActionSecretUnavailable =>
+      'Die geheime Nachricht des Empfängers konnte nicht entschlüsselt werden.';
 }

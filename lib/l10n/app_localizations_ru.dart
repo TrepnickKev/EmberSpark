@@ -1147,4 +1147,29 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get loginWalletNameHint => 'По умолчанию — имя хоста сервера';
+
+  @override
+  String get errorUnrecognizedCode => 'Нераспознанный код Lightning';
+
+  @override
+  String get errorOnchainNotSupported =>
+      'Это ончейн-адрес Bitcoin. EmberSpark может платить только через Lightning.';
+
+  @override
+  String get sendInvoiceExpired =>
+      'Похоже, срок действия счёта истёк. Платёж, скорее всего, не пройдёт.';
+
+  @override
+  String get sendAmountlessNotSupported =>
+      'В этом счёте не указана сумма. LNbits не может оплачивать счета без суммы. Попросите у получателя счёт с суммой.';
+
+  @override
+  String get successActionTitle => 'Сообщение от получателя';
+
+  @override
+  String get successActionOpenLink => 'Открыть ссылку';
+
+  @override
+  String get successActionSecretUnavailable =>
+      'Не удалось расшифровать секретное сообщение получателя.';
 }

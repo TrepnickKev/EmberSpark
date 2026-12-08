@@ -355,5 +355,12 @@
   "walletsActiveLabelTooltip": "Toca para cambiar de billetera",
 
   "loginWalletNameLabel": "Nombre de la billetera (opcional)",
-  "loginWalletNameHint": "Por defecto, el nombre de host del servidor"
+  "loginWalletNameHint": "Por defecto, el nombre de host del servidor",
+  "errorUnrecognizedCode": "Código Lightning no reconocido",
+  "errorOnchainNotSupported": "Esta es una dirección de Bitcoin on-chain. EmberSpark solo puede pagar por Lightning.",
+  "sendInvoiceExpired": "Esta factura parece haber caducado. Es probable que el pago falle.",
+  "sendAmountlessNotSupported": "Esta factura no tiene importe. LNbits no puede pagar facturas sin importe. Pide al destinatario una con importe.",
+  "successActionTitle": "Mensaje del destinatario",
+  "successActionOpenLink": "Abrir enlace",
+  "successActionSecretUnavailable": "No se pudo descifrar el mensaje secreto del destinatario."
 }

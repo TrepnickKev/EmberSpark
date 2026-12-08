@@ -17,7 +17,13 @@ abstract class WalletBackend {
 
   /// Pays a BOLT11 invoice. Returns when the backend has accepted the
   /// payment for sending; the resulting payment may still be in flight.
-  Future<void> payInvoice(String bolt11);
+  /// Yields the payment preimage (lower-case hex) when the backend already
+  /// reports it, null otherwise.
+  Future<String?> payInvoice(String bolt11);
+
+  /// The preimage (lower-case hex) of the settled payment identified by
+  /// [paymentHash], or null while it is unknown or not yet settled.
+  Future<String?> paymentPreimage(String paymentHash);
 
   /// Creates an incoming BOLT11 invoice and returns the bech32 string.
   Future<String> createInvoice({

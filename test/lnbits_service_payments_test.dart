@@ -47,6 +47,27 @@ void main() {
     expect(paged.single.memo, 'Coffee');
   });
 
+  test('paymentPreimage reads the preimage of a settled payment', () async {
+    expect(
+      await service('{"paid":true,"preimage":"ab12"}').paymentPreimage('aa11'),
+      'ab12',
+    );
+    expect(requests.single.url.path, '/api/v1/payments/aa11');
+    expect(
+      await service('{"paid":true,"details":{"preimage":"cd34"}}')
+          .paymentPreimage('aa11'),
+      'cd34',
+    );
+  });
+
+  test('paymentPreimage is null while pending or not found', () async {
+    expect(
+      await service('{"paid":false,"preimage":null}').paymentPreimage('aa11'),
+      isNull,
+    );
+    expect(await service('nope', status: 404).paymentPreimage('aa11'), isNull);
+  });
+
   test('throws on a server error', () async {
     await expectLater(
       service('nope', status: 500).listPayments(),

@@ -355,5 +355,12 @@
   "walletsActiveLabelTooltip": "点按以切换钱包",
 
   "loginWalletNameLabel": "钱包名称（可选）",
-  "loginWalletNameHint": "默认为服务器主机名"
+  "loginWalletNameHint": "默认为服务器主机名",
+  "errorUnrecognizedCode": "无法识别的闪电代码",
+  "errorOnchainNotSupported": "这是一个链上比特币地址。EmberSpark 只能通过闪电网络付款。",
+  "sendInvoiceExpired": "此发票似乎已过期。付款很可能会失败。",
+  "sendAmountlessNotSupported": "此发票没有金额。LNbits 无法支付没有金额的发票。请向收款方索取带金额的发票。",
+  "successActionTitle": "来自收款方的消息",
+  "successActionOpenLink": "打开链接",
+  "successActionSecretUnavailable": "无法解密收款方的加密消息。"
 }

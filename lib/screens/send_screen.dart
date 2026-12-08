@@ -1,11 +1,15 @@
+import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../l10n/app_localizations.dart';
 import '../services/avatar_seed.dart';
 import '../services/bolt11.dart';
 import '../services/contact_service.dart' show Contact;
 import '../services/friendly_error.dart';
+import '../services/lightning_router.dart';
+import '../services/lnurl.dart';
 import '../services/payment_feedback.dart';
 import '../services/wallet_backend.dart';
 import '../services/nfc_coordinator.dart';
@@ -19,10 +23,19 @@ import 'lnurl_action_screen.dart';
 import 'qr_scan_screen.dart';
 
 class SendScreen extends StatefulWidget {
-  const SendScreen({super.key, this.initialInvoice, this.fromContact});
+  const SendScreen({
+    super.key,
+    this.initialInvoice,
+    this.fromContact,
+    this.successAction,
+  });
 
   final String? initialInvoice;
   final Contact? fromContact;
+
+  /// LUD-09 action of the LNURL-pay request that produced [initialInvoice],
+  /// shown once the payment has gone through.
+  final LnurlSuccessAction? successAction;
 
   @override
   State<SendScreen> createState() => _SendScreenState();
@@ -34,6 +47,8 @@ class _SendScreenState extends State<SendScreen> {
   String? success;
   bool busy = false;
   Bolt11Decoded? decoded;
+  bool expired = false;
+  Timer? _expiryTimer;
   ({String seed, String name})? senderInfo;
 
   // A tapped Bolt Card can only be charged, not paid to: inform, then charge.
@@ -64,6 +79,7 @@ class _SendScreenState extends State<SendScreen> {
 
   @override
   void dispose() {
+    _expiryTimer?.cancel();
     NfcCoordinator.instance.removeHandler(_nfcHandler);
     bolt11Ctrl.removeListener(_onChanged);
     bolt11Ctrl.dispose();
@@ -75,43 +91,65 @@ class _SendScreenState extends State<SendScreen> {
     if (next?.paymentHash != decoded?.paymentHash ||
         next?.amountMsat != decoded?.amountMsat ||
         next?.description != decoded?.description) {
-      setState(() => decoded = next);
+      setState(() {
+        decoded = next;
+        expired = next?.isExpired() ?? false;
+      });
+      _watchExpiry();
     }
   }
+
+  /// Flips [expired] the moment the shown invoice runs out, so the warning
+  /// appears without the user having to touch the screen.
+  void _watchExpiry() {
+    _expiryTimer?.cancel();
+    final d = decoded;
+    if (d == null || expired) return;
+    final left = d.expiresAt.difference(DateTime.now());
+    _expiryTimer = Timer(left, () {
+      if (mounted) setState(() => expired = true);
+    });
+  }
+
+  /// An invoice without an amount cannot be paid: LNbits has no way to take
+  /// the amount from the payer.
+  bool get _amountless => decoded != null && decoded!.amountMsat == 0;
 
   /// Decides what to do with a scanned/pasted/tapped Lightning code.
   /// BOLT11 → fill the field in place. LNURL / Lightning address → replace
   /// the current Send screen with [LnurlActionScreen]. Anything else → just
   /// dump it in the field and let the user retry.
   Future<void> _handleIncomingCode(String code) async {
-    final clean = code.trim().replaceFirst(
-      RegExp(r'^(lightning|lnurl):', caseSensitive: false),
-      '',
-    );
-    if (clean.isEmpty) return;
-    final lower = clean.toLowerCase();
-    if (lower.startsWith('lnbc')) {
-      bolt11Ctrl.text = clean;
-      return;
+    final (:kind, code: payload) = classifyLightningCode(code);
+    if (payload.isEmpty) return;
+    switch (kind) {
+      case LightningCodeKind.bolt11:
+      case LightningCodeKind.unknown:
+        bolt11Ctrl.text = payload;
+      case LightningCodeKind.bolt12:
+        if (!mounted) return;
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (_) => Bolt12ActionScreen(code: payload)),
+        );
+      case LightningCodeKind.lnurl:
+      case LightningCodeKind.lud17:
+      case LightningCodeKind.webUrl:
+        if (!mounted) return;
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (_) => LnurlActionScreen(code: payload)),
+        );
+      case LightningCodeKind.onchain:
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              AppLocalizations.of(context)!.errorOnchainNotSupported,
+            ),
+          ),
+        );
     }
-    if (lower.startsWith('lno1') || lower.startsWith('lni1')) {
-      if (!mounted) return;
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (_) => Bolt12ActionScreen(code: clean)),
-      );
-      return;
-    }
-    if (lower.startsWith('lnurl') ||
-        (clean.contains('@') && clean.contains('.'))) {
-      if (!mounted) return;
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (_) => LnurlActionScreen(code: clean)),
-      );
-      return;
-    }
-    bolt11Ctrl.text = clean;
   }
 
   Future<void> _paste() async {
@@ -178,9 +216,11 @@ class _SendScreenState extends State<SendScreen> {
     });
     try {
       final WalletBackend svc = await loadWalletBackend();
-      await svc.payInvoice(bolt11);
+      final preimage = await svc.payInvoice(bolt11);
       if (!mounted) return;
       signalPaymentSuccess();
+      await _showSuccessAction(svc, bolt11, preimage);
+      if (!mounted) return;
       Navigator.popUntil(context, (r) => r.isFirst);
       return;
     } catch (e) {
@@ -191,9 +231,79 @@ class _SendScreenState extends State<SendScreen> {
     }
   }
 
+  /// Shows what the recipient attached to an LNURL-pay (LUD-09), if anything.
+  /// Only for the invoice the action was issued with: the field is editable,
+  /// and another invoice paid from this screen is another recipient's.
+  Future<void> _showSuccessAction(
+    WalletBackend svc,
+    String bolt11,
+    String? preimage,
+  ) async {
+    final action = widget.successAction;
+    if (action == null ||
+        bolt11.toLowerCase() != widget.initialInvoice?.trim().toLowerCase()) {
+      return;
+    }
+    final l10n = AppLocalizations.of(context)!;
+    var resolved = action.resolve(preimageHex: preimage);
+    if (resolved == null && action.tag == 'aes') {
+      // The secret decrypts with the preimage, which the backend only knows
+      // once the payment has settled. Give it a few seconds, then say so
+      // rather than dropping what the user paid for without a word.
+      final hash = decodeBolt11(bolt11)?.paymentHash ?? '';
+      for (var i = 0; i < 5 && resolved == null && hash.isNotEmpty; i++) {
+        await Future<void>.delayed(const Duration(seconds: 1));
+        try {
+          resolved = action.resolve(
+            preimageHex: await svc.paymentPreimage(hash),
+          );
+        } catch (_) {
+          // Keep trying; the note below covers a lookup that never works.
+        }
+      }
+      resolved ??= [
+        if (action.description.isNotEmpty) action.description,
+        l10n.successActionSecretUnavailable,
+      ].join('\n\n');
+      if (!mounted) return;
+    }
+    final text = resolved;
+    if (text == null) return;
+    final url = action.url;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.successActionTitle),
+        content: SingleChildScrollView(child: SelectableText(text)),
+        actions: [
+          if (url != null)
+            TextButton(
+              onPressed: () => launchUrl(
+                Uri.parse(url),
+                mode: LaunchMode.externalApplication,
+              ),
+              child: Text(l10n.successActionOpenLink),
+            ),
+          TextButton(
+            onPressed: () => Clipboard.setData(ClipboardData(text: text)),
+            child: Text(l10n.commonCopy),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(MaterialLocalizations.of(ctx).closeButtonLabel),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    // Expiry is judged by this device's clock, which may be off, so it only
+    // warns; the server decides. An invoice without an amount cannot be paid.
+    final blocked = _amountless ? l10n.sendAmountlessNotSupported : null;
+    final warning = blocked ?? (expired ? l10n.sendInvoiceExpired : null);
     return Scaffold(
       appBar: AppBar(title: Text(l10n.sendTitle)),
       body: SafeArea(
@@ -253,9 +363,13 @@ class _SendScreenState extends State<SendScreen> {
                   const SizedBox(height: 16),
                   _DecodedCard(decoded: decoded!),
                 ],
+                if (warning != null) ...[
+                  const SizedBox(height: 12),
+                  Text(warning, style: const TextStyle(color: Colors.redAccent)),
+                ],
                 const SizedBox(height: 20),
                 ElevatedButton(
-                  onPressed: busy ? null : _pay,
+                  onPressed: busy || blocked != null ? null : _pay,
                   child: busy
                       ? const SizedBox(
                           height: 20,
@@ -292,9 +406,13 @@ class _DecodedCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final amountText = decoded.amountSats == 0
+    final amountText = decoded.amountMsat == 0
         ? l10n.sendAnyAmount
-        : l10n.sendAmountWithSats(formatThousands(decoded.amountSats));
+        : l10n.sendAmountWithSats(
+            decoded.amountMsat % 1000 == 0
+                ? formatThousands(decoded.amountSats)
+                : (decoded.amountMsat / 1000).toString(),
+          );
     return Card(
       margin: EdgeInsets.zero,
       child: Padding(

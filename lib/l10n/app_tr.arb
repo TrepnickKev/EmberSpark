@@ -355,5 +355,12 @@
   "walletsActiveLabelTooltip": "Cüzdan değiştirmek için dokun",
 
   "loginWalletNameLabel": "Cüzdan adı (isteğe bağlı)",
-  "loginWalletNameHint": "Varsayılan olarak sunucu ana bilgisayar adı"
+  "loginWalletNameHint": "Varsayılan olarak sunucu ana bilgisayar adı",
+  "errorUnrecognizedCode": "Tanınmayan Lightning kodu",
+  "errorOnchainNotSupported": "Bu bir zincir üstü (on-chain) Bitcoin adresi. EmberSpark yalnızca Lightning ile ödeme yapabilir.",
+  "sendInvoiceExpired": "Bu faturanın süresi dolmuş görünüyor. Ödeme büyük olasılıkla başarısız olacak.",
+  "sendAmountlessNotSupported": "Bu faturada tutar yok. LNbits tutarsız faturaları ödeyemez. Alıcıdan tutar içeren bir fatura isteyin.",
+  "successActionTitle": "Alıcıdan mesaj",
+  "successActionOpenLink": "Bağlantıyı aç",
+  "successActionSecretUnavailable": "Alıcının gizli mesajının şifresi çözülemedi."
 }
