@@ -2128,6 +2128,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Defaults to the server hostname'**
   String get loginWalletNameHint;
+
+  /// No description provided for @errorUnrecognizedCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Unrecognized Lightning code'**
+  String get errorUnrecognizedCode;
+
+  /// No description provided for @errorOnchainNotSupported.
+  ///
+  /// In en, this message translates to:
+  /// **'This is an on-chain Bitcoin address. EmberSpark can only pay over Lightning.'**
+  String get errorOnchainNotSupported;
+
+  /// No description provided for @sendInvoiceExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'This invoice appears to have expired. The payment will probably fail.'**
+  String get sendInvoiceExpired;
+
+  /// No description provided for @sendAmountlessNotSupported.
+  ///
+  /// In en, this message translates to:
+  /// **'This invoice has no amount. LNbits can\'t pay invoices without an amount. Ask the recipient for one with an amount.'**
+  String get sendAmountlessNotSupported;
+
+  /// No description provided for @successActionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Message from the recipient'**
+  String get successActionTitle;
+
+  /// No description provided for @successActionOpenLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Open link'**
+  String get successActionOpenLink;
+
+  /// No description provided for @successActionSecretUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The recipient\'s secret message could not be decrypted.'**
+  String get successActionSecretUnavailable;
 }
 
 class _AppLocalizationsDelegate

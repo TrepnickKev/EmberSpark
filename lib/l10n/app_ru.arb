@@ -355,5 +355,12 @@
   "walletsActiveLabelTooltip": "Нажми, чтобы сменить кошелёк",
 
   "loginWalletNameLabel": "Имя кошелька (необязательно)",
-  "loginWalletNameHint": "По умолчанию — имя хоста сервера"
+  "loginWalletNameHint": "По умолчанию — имя хоста сервера",
+  "errorUnrecognizedCode": "Нераспознанный код Lightning",
+  "errorOnchainNotSupported": "Это ончейн-адрес Bitcoin. EmberSpark может платить только через Lightning.",
+  "sendInvoiceExpired": "Похоже, срок действия счёта истёк. Платёж, скорее всего, не пройдёт.",
+  "sendAmountlessNotSupported": "В этом счёте не указана сумма. LNbits не может оплачивать счета без суммы. Попросите у получателя счёт с суммой.",
+  "successActionTitle": "Сообщение от получателя",
+  "successActionOpenLink": "Открыть ссылку",
+  "successActionSecretUnavailable": "Не удалось расшифровать секретное сообщение получателя."
 }

@@ -1103,4 +1103,26 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get loginWalletNameHint => '默认为服务器主机名';
+
+  @override
+  String get errorUnrecognizedCode => '无法识别的闪电代码';
+
+  @override
+  String get errorOnchainNotSupported => '这是一个链上比特币地址。EmberSpark 只能通过闪电网络付款。';
+
+  @override
+  String get sendInvoiceExpired => '此发票似乎已过期。付款很可能会失败。';
+
+  @override
+  String get sendAmountlessNotSupported =>
+      '此发票没有金额。LNbits 无法支付没有金额的发票。请向收款方索取带金额的发票。';
+
+  @override
+  String get successActionTitle => '来自收款方的消息';
+
+  @override
+  String get successActionOpenLink => '打开链接';
+
+  @override
+  String get successActionSecretUnavailable => '无法解密收款方的加密消息。';
 }

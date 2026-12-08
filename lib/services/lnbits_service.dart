@@ -138,7 +138,7 @@ class LNbitsService implements WalletBackend {
   }
 
   @override
-  Future<void> payInvoice(String bolt11) async {
+  Future<String?> payInvoice(String bolt11) async {
     // Read-only wallets (invoice/read key) cannot send. Block every send path
     // here with a clear error rather than a raw 401 from LNbits.
     if (readOnly) throw const ReadOnlyWalletException();
@@ -164,6 +164,13 @@ class LNbitsService implements WalletBackend {
         .timeout(_payTimeout);
     if (res.statusCode >= 400) {
       throw Exception('Payment failed (${res.statusCode}): ${res.body}');
+    }
+    // LNbits fills `preimage` only once the payment has settled.
+    try {
+      final preimage = (jsonDecode(res.body) as Map)['preimage'];
+      return preimage is String && preimage.isNotEmpty ? preimage : null;
+    } catch (_) {
+      return null;
     }
   }
 
@@ -499,6 +506,19 @@ class LNbitsService implements WalletBackend {
     if (res.statusCode != 200) return false;
     final data = jsonDecode(res.body) as Map<String, dynamic>;
     return data['paid'] == true || data['status'] == 'success';
+  }
+
+  @override
+  Future<String?> paymentPreimage(String paymentHash) async {
+    final res = await _client
+        .get(_uri('/api/v1/payments/$paymentHash'), headers: _headers(adminKey))
+        .timeout(_readTimeout);
+    if (res.statusCode != 200) return null;
+    final data = jsonDecode(res.body) as Map<String, dynamic>;
+    final details = data['details'];
+    final preimage =
+        data['preimage'] ?? (details is Map ? details['preimage'] : null);
+    return preimage is String && preimage.isNotEmpty ? preimage : null;
   }
 
   @override

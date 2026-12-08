@@ -1146,4 +1146,29 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get loginWalletNameHint =>
       'Varsayılan olarak sunucu ana bilgisayar adı';
+
+  @override
+  String get errorUnrecognizedCode => 'Tanınmayan Lightning kodu';
+
+  @override
+  String get errorOnchainNotSupported =>
+      'Bu bir zincir üstü (on-chain) Bitcoin adresi. EmberSpark yalnızca Lightning ile ödeme yapabilir.';
+
+  @override
+  String get sendInvoiceExpired =>
+      'Bu faturanın süresi dolmuş görünüyor. Ödeme büyük olasılıkla başarısız olacak.';
+
+  @override
+  String get sendAmountlessNotSupported =>
+      'Bu faturada tutar yok. LNbits tutarsız faturaları ödeyemez. Alıcıdan tutar içeren bir fatura isteyin.';
+
+  @override
+  String get successActionTitle => 'Alıcıdan mesaj';
+
+  @override
+  String get successActionOpenLink => 'Bağlantıyı aç';
+
+  @override
+  String get successActionSecretUnavailable =>
+      'Alıcının gizli mesajının şifresi çözülemedi.';
 }

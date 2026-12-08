@@ -1,5 +1,7 @@
 import 'dart:convert';
+import 'dart:typed_data';
 import 'package:bech32/bech32.dart';
+import 'package:pointycastle/export.dart';
 import 'bech32_util.dart';
 import 'http_client_factory.dart';
 import 'wallet_backend.dart';
@@ -50,18 +52,39 @@ String decodeLnurl(String input) {
 /// `https://host/?lightning=LNURL1...` — return that parameter's value;
 /// otherwise return [code] unchanged. Lets a QR that doubles as a web link
 /// still yield its Lightning payload instead of fetching the web page.
+///
+/// A BIP21 `bitcoin:` URI is unpacked the same way: its `lightning=` (BOLT11
+/// or LNURL) parameter wins, then `lno=` (BOLT12 offer). A `bitcoin:` URI with
+/// neither is on-chain only and is returned unchanged, see [isOnchainOnlyUri].
 String lightningParamOrSelf(String code) {
   final trimmed = code.trim();
   final uri = Uri.tryParse(trimmed);
-  if (uri != null && (uri.scheme == 'http' || uri.scheme == 'https')) {
-    for (final entry in uri.queryParameters.entries) {
-      final key = entry.key.toLowerCase();
-      if ((key == 'lightning' || key == 'lnurl') && entry.value.isNotEmpty) {
-        return entry.value.trim();
-      }
-    }
+  if (uri == null) return trimmed;
+  final isWeb = uri.scheme == 'http' || uri.scheme == 'https';
+  final isBip21 = uri.scheme == 'bitcoin';
+  if (!isWeb && !isBip21) return trimmed;
+  final Map<String, String> params;
+  try {
+    params = {
+      for (final e in uri.queryParameters.entries) e.key.toLowerCase(): e.value,
+    };
+  } catch (_) {
+    return trimmed; // malformed percent-encoding in the query
+  }
+  final keys = isBip21 ? const ['lightning', 'lno'] : const ['lightning', 'lnurl'];
+  for (final key in keys) {
+    final value = params[key]?.trim() ?? '';
+    if (value.isNotEmpty) return value;
   }
   return trimmed;
+}
+
+/// True when [code] is a BIP21 `bitcoin:` URI that carries no Lightning
+/// payload, i.e. an on-chain address this wallet cannot pay.
+bool isOnchainOnlyUri(String code) {
+  final trimmed = code.trim();
+  return trimmed.toLowerCase().startsWith('bitcoin:') &&
+      lightningParamOrSelf(trimmed) == trimmed;
 }
 
 /// Thrown by [fetchLnurl] when the endpoint's response is not LNURL JSON (e.g.
@@ -267,9 +290,111 @@ class LnurlServiceErrorException implements Exception {
   String toString() => 'LnurlServiceErrorException: $reason';
 }
 
-/// Asks the LNURL-pay endpoint for a BOLT11 invoice for [amountMsat].
+/// LUD-09 success action: what the recipient wants shown to the payer once the
+/// payment has settled. `message` carries [message]; `url` carries
+/// [description] and [url] (shown together); `aes` carries [description], [ciphertext] and [iv]
+/// (both base64), decrypted with the payment preimage by [resolve].
+class LnurlSuccessAction {
+  const LnurlSuccessAction({
+    required this.tag,
+    this.message = '',
+    this.description = '',
+    this.url,
+    this.ciphertext = '',
+    this.iv = '',
+  });
+
+  final String tag;
+  final String message;
+  final String description;
+  final String? url;
+  final String ciphertext;
+  final String iv;
+
+  /// The text to show the payer, or null when there is nothing to show (an
+  /// `aes` action whose preimage is unknown or does not decrypt it).
+  String? resolve({String? preimageHex}) {
+    switch (tag) {
+      case 'message':
+        return message.isEmpty ? null : message;
+      case 'url':
+        final parts = [if (description.isNotEmpty) description, ?url];
+        return parts.isEmpty ? null : parts.join('\n\n');
+      case 'aes':
+        final secret = _decryptAes(preimageHex);
+        if (secret == null) return null;
+        return description.isEmpty ? secret : '$description\n\n$secret';
+    }
+    return null;
+  }
+
+  String? _decryptAes(String? preimageHex) {
+    try {
+      final hex = preimageHex?.trim() ?? '';
+      if (hex.length != 64) return null;
+      final key = Uint8List.fromList([
+        for (var i = 0; i < 64; i += 2)
+          int.parse(hex.substring(i, i + 2), radix: 16),
+      ]);
+      final cipher = PaddedBlockCipher('AES/CBC/PKCS7')
+        ..init(
+          false,
+          PaddedBlockCipherParameters<CipherParameters, CipherParameters>(
+            ParametersWithIV(KeyParameter(key), base64.decode(iv)),
+            null,
+          ),
+        );
+      return utf8.decode(cipher.process(base64.decode(ciphertext)));
+    } catch (_) {
+      return null;
+    }
+  }
+}
+
+/// Parses the `successAction` object of an LNURL-pay callback response. Returns
+/// null for an absent, unknown or malformed action. A `url` action must point
+/// at the same host as the callback (LUD-09); otherwise its link is dropped and
+/// only the description is kept.
+LnurlSuccessAction? parseSuccessAction(Object? json, {String? callbackHost}) {
+  if (json is! Map) return null;
+  String str(String key) => json[key] is String ? json[key] as String : '';
+  switch (json['tag']) {
+    case 'message':
+      final message = str('message');
+      if (message.isEmpty) return null;
+      return LnurlSuccessAction(tag: 'message', message: message);
+    case 'url':
+      final uri = Uri.tryParse(str('url'));
+      final sameHost = uri != null &&
+          (uri.scheme == 'https' || uri.scheme == 'http') &&
+          uri.host.isNotEmpty &&
+          uri.host.toLowerCase() == callbackHost?.toLowerCase();
+      final description = str('description');
+      if (!sameHost && description.isEmpty) return null;
+      return LnurlSuccessAction(
+        tag: 'url',
+        description: description,
+        url: sameHost ? uri.toString() : null,
+      );
+    case 'aes':
+      final ciphertext = str('ciphertext');
+      final iv = str('iv');
+      if (ciphertext.isEmpty || iv.isEmpty) return null;
+      return LnurlSuccessAction(
+        tag: 'aes',
+        description: str('description'),
+        ciphertext: ciphertext,
+        iv: iv,
+      );
+  }
+  return null;
+}
+
+/// Asks the LNURL-pay endpoint for a BOLT11 invoice for [amountMsat], and
+/// returns it with the LUD-09 success action the endpoint attached, if any.
 /// Optionally attaches a LUD-12 [comment] (must fit `info.commentAllowed`).
-Future<String> requestPayInvoice(
+Future<({String invoice, LnurlSuccessAction? successAction})>
+    requestPayInvoice(
   LnurlPayInfo info,
   int amountMsat, {
   String? comment,
@@ -288,7 +413,13 @@ Future<String> requestPayInvoice(
   if (res.statusCode != 200 || reason != null) {
     throw Exception('LNURL-pay error: ${reason ?? res.body}');
   }
-  return data['pr'] as String;
+  return (
+    invoice: data['pr'] as String,
+    successAction: parseSuccessAction(
+      data['successAction'],
+      callbackHost: Uri.tryParse(info.callback)?.host,
+    ),
+  );
 }
 
 /// Submits a BOLT11 invoice to the LNURL-withdraw callback.
