@@ -1,0 +1,4 @@
+* Kombinierte bitcoin:-QR-Codes werden über Lightning-Rechnung oder BOLT12-Angebot bezahlt
+* Nach einer LNURL-Zahlung wird die Nachricht, der Link oder die geheime Notiz des Empfängers angezeigt
+* Klarere Hinweise bei abgelaufenen Rechnungen, Rechnungen ohne Betrag und reinen On-Chain-Codes hinzugefügt
+* Kontakte akzeptieren nun kombinierte bitcoin:-Codes

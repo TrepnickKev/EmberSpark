@@ -1,0 +1,4 @@
+* Unified bitcoin: QR codes are paid through Lightning invoice or BOLT12 offer
+* After an LNURL payment, the recipient's message, link or secret note is shown
+* Added clearer messages for expired invoices, invoices without an amount and on-chain-only codes
+* Contacts now accept unified bitcoin: codes
