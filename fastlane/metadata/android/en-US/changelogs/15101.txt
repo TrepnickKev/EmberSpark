@@ -1,0 +1,1 @@
+* The QR scanner's native library is now built exactly like F-Droid builds it, so F-Droid can publish updates again
