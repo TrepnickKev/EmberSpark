@@ -84,6 +84,10 @@ Play and attaches the APKs to a GitHub release.
    checks that its APKs match the ones on the GitHub release.
 4. When updating Flutter, move the `.flutter` submodule to the new tag
    (`git -C .flutter fetch --depth 1 origin tag <version>` and check it out).
+   If its default NDK changes (`ndkVersion` in
+   `.flutter/packages/flutter_tools/gradle/src/main/kotlin/FlutterExtension.kt`),
+   update `NDK_VERSION` in the workflow and `ndk:` in the F-Droid recipe too,
+   or F-Droid's rebuild of the native libraries won't match.
 
 If the build gets into a strange state:
 

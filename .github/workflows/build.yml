@@ -109,6 +109,22 @@ jobs:
           # Sanity check: decoded keystore must not be empty.
           test -s android/app/release.keystore || (echo "::error::Decoded keystore is empty"; exit 1)
 
+      # F-Droid builds with NDK r28c (the recipe's `ndk: r28c`, also Flutter's
+      # default ndkVersion for Gradle). flutter_zxing's native build hook does
+      # not use Gradle's NDK: Flutter takes ANDROID_NDK_HOME, which the runner
+      # points at r27, so libfzx.so never matched F-Droid's. Point it at r28c.
+      - name: Set up NDK r28c
+        env:
+          NDK_VERSION: 28.2.13676358
+        run: |
+          sdk=${ANDROID_HOME:-$ANDROID_SDK_ROOT}
+          yes | "$sdk/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK_VERSION" > /dev/null
+          ndk="$sdk/ndk/$NDK_VERSION"
+          test -x "$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/clang"
+          echo "ANDROID_NDK_HOME=$ndk" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$ndk" >> "$GITHUB_ENV"
+          "$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" --version | head -1
+
       # One build per ABI with --target-platform, exactly as F-Droid builds
       # them: a single build for all ABIs puts every ABI into the APK's
       # native-assets manifest (flutter_zxing), so F-Droid's APKs never match.
@@ -130,6 +146,17 @@ jobs:
               exit 1
             fi
             echo "$abi: versionCode $got"
+            # libfzx.so must come from the same clang as the NDK above, or
+            # F-Droid's rebuild differs.
+            apk="build/app/outputs/flutter-apk/app-$abi-release.apk"
+            unzip -p "$apk" "lib/$abi/libfzx.so" > /tmp/libfzx.so
+            want_cc=$("$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" --version | head -1 | grep -o 'based on r[0-9a-z]*')
+            got_cc=$(readelf -p .comment /tmp/libfzx.so | grep -o 'based on r[0-9a-z]*' | head -1)
+            if [ -z "$want_cc" ] || [ "$got_cc" != "$want_cc" ]; then
+              echo "::error::$abi libfzx.so was built by clang '$got_cc', expected '$want_cc' from $ANDROID_NDK_HOME"
+              exit 1
+            fi
+            echo "$abi: libfzx.so $got_cc"
             cp "build/app/outputs/flutter-apk/app-$abi-release.apk" build/apk-dist/
           done
           cp build/apk-dist/*.apk build/app/outputs/flutter-apk/
