@@ -1,0 +1,3 @@
+* Fiat amounts always show two decimals, e.g. 1.00 EUR instead of 0.100 EUR
+* Fixed the version codes of the APKs, so F-Droid can build updates again
+* Corrected the copyright holder in the license of the avatar library
