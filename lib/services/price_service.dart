@@ -242,9 +242,15 @@ String formatFiat(double value, String currency) {
   if (value > 0 && value < 0.01) {
     return '< 0.01 $currency';
   }
-  final whole = value.floor();
-  final cents = ((value - whole) * 100).round();
-  return '${formatThousands(whole)}.${cents.toString().padLeft(2, '0')} $currency';
+  // Round once, in whole cents, so .995 and up carries into the next unit
+  // (0.999 -> 1.00, not 0.100) and the result always has two decimals.
+  final totalCents = (value * 100).round();
+  final negative = totalCents < 0;
+  final abs = totalCents.abs();
+  final whole = abs ~/ 100;
+  final cents = abs % 100;
+  return '${negative ? '-' : ''}${formatThousands(whole)}.'
+      '${cents.toString().padLeft(2, '0')} $currency';
 }
 
 /// Like [formatFiat] but prepends the approximation marker "≈ " unless
