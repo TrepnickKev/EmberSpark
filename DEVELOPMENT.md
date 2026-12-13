@@ -73,10 +73,11 @@ Play and attaches the APKs to a GitHub release.
 
 1. Bump `version:` in `pubspec.yaml`, e.g. `1.1.4+500` to `1.1.5+501`. The part
    after `+` is the Android version code and must only ever grow. The App Bundle
-   uses it as is; split APKs get code * 10 + 1 (armeabi-v7a), 2 (arm64-v8a) or
-   3 (x86_64).
+   uses it as is; split APKs get (code + 1000) * 10 + 1 (armeabi-v7a),
+   2 (arm64-v8a) or 3 (x86_64). The + 1000 keeps them above 15083, the codes
+   1.1.11 and 1.1.12 shipped with.
 2. Add `fastlane/metadata/android/<locale>/changelogs/<code>.txt` for the three
-   APK codes, e.g. `5011.txt`, `5012.txt`, `5013.txt`.
+   APK codes, e.g. `15011.txt`, `15012.txt`, `15013.txt` for code 501.
 3. Commit on `main`, then run the `Build & publish` workflow on `main`. It reads
    the version from `pubspec.yaml`, fails if the tag already exists, and creates
    the tag `v<version>`. F-Droid picks up new tags, rebuilds that commit and
