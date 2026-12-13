@@ -34,7 +34,7 @@ jobs:
           submodules: true  # .flutter, the pinned Flutter SDK
 
       # pubspec `version: <name>+<code>`. Android refuses updates with a lower
-      # code, so it must only ever grow. Split APKs get code * 10 + ABI
+      # code, so it must only ever grow. Split APKs get (code + 1000) * 10 + ABI
       # (1, 2, 3) from Gradle; the App Bundle keeps the plain code.
       - name: Read version from pubspec
         run: |
@@ -109,9 +109,30 @@ jobs:
           # Sanity check: decoded keystore must not be empty.
           test -s android/app/release.keystore || (echo "::error::Decoded keystore is empty"; exit 1)
 
-      - name: Build release APKs (split per ABI)
+      # One build per ABI with --target-platform, exactly as F-Droid builds
+      # them: a single build for all ABIs puts every ABI into the APK's
+      # native-assets manifest (flutter_zxing), so F-Droid's APKs never match.
+      # Each build's APK is checked for (code + 1000) * 10 + ABI (1.1.11 and
+      # 1.1.12 shipped with wrong codes unnoticed) and kept aside, since the
+      # next build replaces the Gradle outputs.
+      - name: Build release APKs (one build per ABI, like F-Droid)
         run: |
-          flutter build apk --release --split-per-abi
+          code=$(grep -m1 '^version:' pubspec.yaml | sed -E 's/.*\+([0-9]+).*/\1/')
+          meta=build/app/outputs/apk/release/output-metadata.json
+          mkdir -p build/apk-dist
+          for entry in android-arm:armeabi-v7a:1 android-arm64:arm64-v8a:2 android-x64:x86_64:3; do
+            IFS=: read -r platform abi n <<< "$entry"
+            flutter build apk --release --split-per-abi --target-platform="$platform"
+            want=$(( (code + 1000) * 10 + n ))
+            got=$(jq -r --arg abi "$abi" '.elements[] | select(any(.filters[]?; .value == $abi)) | .versionCode' "$meta")
+            if [ "$got" != "$want" ]; then
+              echo "::error::$abi APK has versionCode '$got', expected $want"
+              exit 1
+            fi
+            echo "$abi: versionCode $got"
+            cp "build/app/outputs/flutter-apk/app-$abi-release.apk" build/apk-dist/
+          done
+          cp build/apk-dist/*.apk build/app/outputs/flutter-apk/
 
       - name: Rename APKs with version + brand
         run: |
