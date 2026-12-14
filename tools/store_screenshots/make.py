@@ -1,10 +1,12 @@
-"""Builds the framed store screenshots from the raw app screenshots.
+"""Builds the framed store screenshots and the feature graphic.
 
 Picked raw screenshots from raw/<locale>/<n>.png are put into a phone frame on
 an ember-glow background with a headline and a subline, and written to
 fastlane/metadata/android/<locale>/images/phoneScreenshots/EN_1.png, EN_2.png,
 ... (DE_1.png, ... for de-DE).
 F-Droid reads them from there, and the same files are uploaded to Google Play.
+The 1024x500 feature graphic (Google Play only) goes to
+fastlane/metadata/android/<locale>/images/featureGraphic.png.
 
 Usage: python tools/store_screenshots/make.py
 Needs Pillow and the Segoe UI fonts that ship with Windows.
@@ -18,6 +20,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageStat
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 FONTS = Path("C:/Windows/Fonts")
+ICON = ROOT / "fastlane/metadata/android/en-US/images/icon.png"
 
 W, H = 1080, 1920  # 9:16, the size Google Play recommends
 BG_TOP = (28, 18, 20)
@@ -48,36 +51,46 @@ SLIDES = {
     ],
 }
 
+# Feature graphic: (tagline, line below it). No em-dashes in copy.
+FEATURE = {
+    "en-US": ("Your LNbits in your pocket", "Your server. Your sats. Open source."),
+    "de-DE": ("Dein LNbits für unterwegs", "Dein Server. Deine Sats. Open Source."),
+}
+
 
 def font(name, size):
     return ImageFont.truetype(str(FONTS / name), size)
 
 
-def background(seed):
-    img = Image.new("RGB", (W, H))
+def background(seed, w=W, h=H, glow_at=None, glow_size=(520, 620)):
+    img = Image.new("RGB", (w, h))
     px = ImageDraw.Draw(img)
-    for y in range(H):
-        t = y / (H - 1)
+    for y in range(h):
+        t = y / (h - 1)
         px.line(
-            [(0, y), (W, y)],
+            [(0, y), (w, y)],
             fill=tuple(round(a + (b - a) * t) for a, b in zip(BG_TOP, BG_BOTTOM)),
         )
 
     # Soft ember glow behind the phone, moving a little from slide to slide.
     rnd = random.Random(seed)
-    glow = Image.new("L", (W, H), 0)
+    glow = Image.new("L", (w, h), 0)
     g = ImageDraw.Draw(glow)
-    cx = W // 2 + rnd.randint(-160, 160)
-    cy = 1150 + rnd.randint(-120, 120)
-    g.ellipse([cx - 520, cy - 620, cx + 520, cy + 620], fill=120)
-    glow = glow.filter(ImageFilter.GaussianBlur(220))
-    img = Image.composite(Image.new("RGB", (W, H), GLOW), img, glow)
+    if glow_at:
+        cx, cy = glow_at
+    else:
+        cx = w // 2 + rnd.randint(-160, 160)
+        cy = 1150 + rnd.randint(-120, 120)
+    gw, gh = glow_size
+    g.ellipse([cx - gw, cy - gh, cx + gw, cy + gh], fill=120)
+    glow = glow.filter(ImageFilter.GaussianBlur(round(220 * min(w, h) / min(W, H))))
+    img = Image.composite(Image.new("RGB", (w, h), GLOW), img, glow)
 
-    # Rising sparks.
-    sparks = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    # Rising sparks (70 on a screenshot, fewer on smaller canvases).
+    sparks = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     s = ImageDraw.Draw(sparks)
-    for _ in range(70):
-        x, y = rnd.randint(0, W), rnd.randint(320, H)
+    for _ in range(max(20, round(70 * w * h / (W * H)))):
+        x, y = rnd.randint(0, w), rnd.randint(round(320 * h / H), h)
         r = rnd.choice([2, 2, 3, 3, 4, 6])
         a = rnd.randint(60, 200)
         s.ellipse([x - r, y - r, x + r, y + r], fill=EMBER + (a,))
@@ -91,6 +104,21 @@ def rounded_mask(size, radius):
     m = Image.new("L", size, 0)
     ImageDraw.Draw(m).rounded_rectangle([0, 0, size[0] - 1, size[1] - 1], radius, fill=255)
     return m
+
+
+def app_icon(size):
+    """The launcher icon as on the home screen: the transparent logo on a dark
+    rounded tile (the adaptive icon's background is black)."""
+    tile = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    d = ImageDraw.Draw(tile)
+    radius = round(size * 0.22)
+    d.rounded_rectangle([0, 0, size - 1, size - 1], radius, fill=(30, 20, 22))
+    d.rounded_rectangle([1, 1, size - 2, size - 2], radius - 1, outline=(92, 52, 34), width=3)
+    logo_size = round(size * 0.86)
+    logo = Image.open(ICON).convert("RGBA").resize((logo_size, logo_size), Image.LANCZOS)
+    off = (size - logo_size) // 2
+    tile.alpha_composite(logo, (off, off))
+    return tile
 
 
 def phone(shot, screen_h):
@@ -195,7 +223,38 @@ def make(locale, slide, raw, headline, subline):
     return out
 
 
+def feature_graphic(locale, tagline, line):
+    fw, fh = 1024, 500
+    canvas = background(seed=11, w=fw, h=fh, glow_at=(250, 300), glow_size=(300, 300))
+    d = ImageDraw.Draw(canvas)
+
+    shadow = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
+    ImageDraw.Draw(shadow).rounded_rectangle([96, 124, 376, 404], 62, fill=(0, 0, 0, 170))
+    canvas.alpha_composite(shadow.filter(ImageFilter.GaussianBlur(24)))
+    canvas.alpha_composite(app_icon(280), (90, 110))
+
+    x, room = 440, fw - 440 - 40
+    # The name shrinks until it fits next to the icon.
+    for size in range(120, 70, -4):
+        name = font("seguibl.ttf", size)
+        if d.textlength("EmberSpark", font=name) <= room:
+            break
+    d.text((x, 240), "EmberSpark", font=name, fill=TEXT, anchor="ls")
+    for size in range(46, 30, -2):
+        tag = font("seguisb.ttf", size)
+        if d.textlength(tagline, font=tag) <= room - 40:
+            break
+    d.text((x, 266), tagline, font=tag, fill=EMBER)
+    d.text((x, 330), line, font=font("segoeui.ttf", 28), fill=SUBTEXT)
+
+    out = ROOT / f"fastlane/metadata/android/{locale}/images/featureGraphic.png"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    canvas.convert("RGB").save(out, optimize=True)
+    return out
+
+
 if __name__ == "__main__":
     for locale, slides in SLIDES.items():
         for slide, (raw, headline, subline) in enumerate(slides, start=1):
             print(make(locale, slide, raw, headline, subline).relative_to(ROOT))
+        print(feature_graphic(locale, *FEATURE[locale]).relative_to(ROOT))
